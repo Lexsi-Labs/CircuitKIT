@@ -103,6 +103,8 @@ def test_mean_variable_length_both_weightings(monkeypatch):
     mask = torch.tensor([[1, 1, 1], [1, 1, 0]], dtype=torch.long)
     tok = _run(monkeypatch, acts, mask, n_forward=1, index=0, weighting="token")
     ex = _run(monkeypatch, acts, mask, n_forward=1, index=0, weighting="example")
+    # A one-node graph keeps its node axis: [n_forward, d_model] = [1, 1].
+    assert tok.shape == (1, 1) and ex.shape == (1, 1)
     assert torch.allclose(tok, torch.tensor(3.2)), f"token expected 3.2, got {tok}"
     assert torch.allclose(ex, torch.tensor(3.5)), f"example expected 3.5, got {ex}"
     assert not torch.allclose(tok, torch.tensor(2.0)) and not torch.allclose(ex, torch.tensor(2.0))
@@ -118,10 +120,10 @@ def test_mean_no_padding_identical(monkeypatch):
 
 
 def test_mean_head_dim_both_weightings(monkeypatch):
-    """Optional head dim; final mean(0) over 2 heads.
+    """Optional head dim; each head is its own node and keeps its own mean.
 
-    token   : head0 14/5=2.8, head1 42/5=8.4 -> (2.8+8.4)/2 = 5.6
-    example : head0 3.0,     head1 9.5      -> (3.0+9.5)/2 = 6.25
+    token   : head0 14/5=2.8, head1 42/5=8.4
+    example : head0 3.0,     head1 9.5
     """
     acts = torch.tensor(
         [
@@ -132,8 +134,36 @@ def test_mean_head_dim_both_weightings(monkeypatch):
     mask = torch.tensor([[1, 1, 1], [1, 1, 0]], dtype=torch.long)
     tok = _run(monkeypatch, acts, mask, n_forward=2, index=slice(0, 2), weighting="token")
     ex = _run(monkeypatch, acts, mask, n_forward=2, index=slice(0, 2), weighting="example")
-    assert torch.allclose(tok, torch.tensor(5.6)), f"token expected 5.6, got {tok}"
-    assert torch.allclose(ex, torch.tensor(6.25)), f"example expected 6.25, got {ex}"
+    assert torch.allclose(tok, torch.tensor([[2.8], [8.4]])), f"token: got {tok}"
+    assert torch.allclose(ex, torch.tensor([[3.0], [9.5]])), f"example: got {ex}"
+
+
+def test_mean_is_per_node(monkeypatch):
+    """Non-positional means are [n_forward, d_model]: one row per node, not one vector shared by all.
+
+    Two nodes write to forward indices 0 and 2 with constant activations 1 and 5; index 1 has no
+    hook and stays 0. Averaging over the node axis would return a single [d_model] vector of 2.0,
+    which callers broadcast to every node.
+    """
+    d_model, n_pos = 4, 3
+    graph = _FakeGraph(n_forward=3)
+    graph.add_node(_FakeNode("n0", layer=0, out_hook="blocks.0.hook_out"), index=0)
+    graph.add_node(_FakeNode("n2", layer=1, out_hook="blocks.1.hook_out"), index=2)
+    replay = {
+        "blocks.0.hook_out": torch.full((2, n_pos, d_model), 1.0),
+        "blocks.1.hook_out": torch.full((2, n_pos, d_model), 5.0),
+    }
+    model = _FakeModel(d_model=d_model, replay=replay)
+    mask = torch.ones((2, n_pos), dtype=torch.long)
+    monkeypatch.setattr(eap_utils, "tokenize_plus", _no_op_tokenize(mask, mask.sum(1), n_pos))
+
+    for weighting in ("token", "example"):
+        means = eap_utils.compute_mean_activations(
+            model, graph, [["a", "b"]], per_position=False, mean_weighting=weighting
+        )
+        assert tuple(means.shape) == (3, d_model), f"{weighting}: got shape {tuple(means.shape)}"
+        expected = torch.tensor([1.0, 0.0, 5.0]).unsqueeze(1).expand(3, d_model)
+        assert torch.allclose(means, expected), f"{weighting}: got {means}"
 
 
 def test_mean_weighting_validation(monkeypatch):
