@@ -629,11 +629,10 @@ def compute_mean_activations(
         with model.hooks(fwd_hooks=add_to_mean_hooks):
             model(tokens, attention_mask=attention_mask)
 
-    # Added condition to prevent squeezing the position dimension when per_position=True
-    if not per_position:
-        means = means.squeeze(0)
     # per_position and example-weighting divide by the example count; token-weighting
     # divides by the total number of real tokens (mean over all positions and examples).
+    # No reduction over dim 0: it is the node axis (or the position axis when per_position),
+    # and callers index each node's own mean from it.
     denom = total if (per_position or mean_weighting == "example") else total_tokens
     means /= denom
-    return means if per_position else means.mean(0)
+    return means

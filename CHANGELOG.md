@@ -148,6 +148,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Mean ablation uses each node's own mean** (#56). `compute_mean_activations(..., per_position=False)` ended with
+  `means.mean(0)`, which averaged over the node axis, so it returned one `[d_model]` vector instead of the documented
+  `[n_forward, d_model]`. Callers broadcast that vector, so with `intervention="mean"` every node outside the circuit
+  was replaced by the same average. Each node now gets its own mean. `intervention="mean"` results (discovery and
+  `evaluate_circuit` pruning) change; `"mean-positional"`, `"patching"` and `"zero"` are unaffected.
 - **`ck.faithfulness` drops the task's `data_params` and `chat_template_mode`.** It built the evaluation data from
   `num_examples` and `seed` only, so a `multilingual_refusal` circuit found in Spanish was scored on the bundled English
   pairs with the default openers (seen on Qwen3-0.6B: the cache file was the `en` one), and a base model with
