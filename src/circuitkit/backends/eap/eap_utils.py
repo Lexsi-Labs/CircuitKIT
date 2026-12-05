@@ -55,6 +55,20 @@ def grads_through_embeddings_only(fn):
     return wrapper
 
 
+def batch_total(metric):
+    """A batch-mean ``metric`` as the batch's total.
+
+    The gradient-based scorers add up the gradients of every batch and divide by
+    the number of examples. Given a mean, they would return scores smaller by the
+    batch size, and would count a short last batch more than the others (#54).
+    """
+
+    def total(logits, clean_logits, input_lengths, label):
+        return metric(logits, clean_logits, input_lengths, label) * len(input_lengths)
+
+    return total
+
+
 def collate_EAP(xs):
     """
     Collate a list of EAP dataset samples into a batch.
