@@ -710,6 +710,9 @@ def faithfulness(
         n_pruned = len(circuit.nodes)
     target_sparsity = min(1.0, max(0.0, n_pruned / n_scoreable)) if n_scoreable else 0.0
     pruning_cfg: Dict[str, Any] = {"target_sparsity": target_sparsity, "scope": "both"}
+    if not isinstance(circuit.nodes, dict):
+        # score the nodes the circuit actually removed, not the same number of lowest ones
+        pruning_cfg["pruned_nodes"] = list(circuit.nodes)
 
     # Rebuild the circuit graph using the SAME reconstruction the discovery/eval
     # path uses (populates graph.nodes_scores, pins out-of-scope nodes, then

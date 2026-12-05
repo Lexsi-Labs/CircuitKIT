@@ -148,6 +148,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`ck.faithfulness` scores the nodes the circuit actually holds** (#55). It removed the same number of
+  lowest-scored nodes instead of `circuit.nodes`, which gave a different set whenever discovery had used another scope
+  or selection rule. Faithfulness numbers change for those circuits.
 - **`ck.faithfulness` drops the task's `data_params` and `chat_template_mode`.** It built the evaluation data from
   `num_examples` and `seed` only, so a `multilingual_refusal` circuit found in Spanish was scored on the bundled English
   pairs with the default openers (seen on Qwen3-0.6B: the cache file was the `en` one), and a base model with
