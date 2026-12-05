@@ -152,7 +152,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   gradient and divided by the number of examples, so scores shrank with the batch size and a short last batch counted
   too much. They are now per-example averages. **Scores are larger than before by about the batch size**: rankings of
   full batches are unchanged, but a `score_threshold` you set needs rescaling. A custom metric must return the batch
-  mean; one that sums is now over-weighted. The `exact` and information-flow-routes methods are unchanged.
+  mean; one that sums is now over-weighted. The `exact` and information-flow-routes methods are unchanged, and the crossing-edge diagnostic of `peap`
+  still averages batch means.
 - **Mean ablation uses each node's own mean** (#56). `compute_mean_activations(..., per_position=False)` ended with
   `means.mean(0)`, which averaged over the node axis, so it returned one `[d_model]` vector instead of the documented
   `[n_forward, d_model]`. Callers broadcast that vector, so with `intervention="mean"` every node outside the circuit

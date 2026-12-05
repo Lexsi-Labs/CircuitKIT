@@ -491,7 +491,8 @@ def get_scores_peap(
             grad_d = grad.shape[-1]
             act_diff = activation_difference[:, :, fwd_idx, :grad_d].float()
             grad_f = grad.float()
-            per_node_pos = (act_diff * grad_f).sum(dim=-1).mean(dim=0)  # [pos]
+            # summed over the batch: the division by total_items below makes the average
+            per_node_pos = (act_diff * grad_f).sum(dim=-1).sum(dim=0)  # [pos]
             cur_pos = per_node_pos.shape[0]
             per_pos[fwd_idx, :cur_pos] += per_node_pos.to(per_pos.dtype)
 

@@ -43,7 +43,10 @@ def _loader(batch_size):
     return DataLoader(data, batch_size=batch_size, collate_fn=collate_EAP)
 
 
-@pytest.mark.parametrize("method", ["EAP", "EAP-IG-inputs", "EAP-IG-activations", "clean-corrupted"])
+@pytest.mark.parametrize(
+    "method",
+    ["EAP", "EAP-IG-inputs", "EAP-IG-activations", "clean-corrupted", "relp", "atp-gd", "eap-gp", "peap"],
+)
 def test_node_scores_do_not_depend_on_batch_size(model, method):
     def scores(batch_size):
         graph = Graph.from_model(model, node_scores=True)
