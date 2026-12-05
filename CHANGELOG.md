@@ -148,6 +148,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **No second BOS for pre-rendered `multilingual_refusal` pairs** (#58). With `chat_template_mode="off"`, pairs that
+  already start with the tokenizer's BOS token are tokenized without adding another.
 - **EAP scores no longer depend on the batch size** (#54). The gradient-based scorers added each batch's mean-metric
   gradient and divided by the number of examples, so scores shrank with the batch size and a short last batch counted
   too much. They are now per-example averages. **Scores are larger than before by about the batch size**: rankings of

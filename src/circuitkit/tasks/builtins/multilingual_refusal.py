@@ -229,9 +229,14 @@ class MultilingualRefusalTaskSpec:
         # `apply` is the resolved chat-template boolean: when True the cached CSV holds
         # templated text that carries its own BOS, so the EAP backend must tokenize with
         # prepend_bos=False to avoid a double BOS.
-        return EAPDiscoveryDataset(data_path).to_dataloader(
-            batch_size, pair_padding_side=side, templated=apply
-        )
+        dataset = EAPDiscoveryDataset(data_path)
+        # Pairs the user rendered themselves (chat_template_mode="off") may already
+        # start with BOS; adding another would double it (#58).
+        bos = getattr(model.tokenizer, "bos_token", None)
+        if not apply and bos:
+            texts = [*dataset.df["clean"], *dataset.df["corrupted"]]
+            apply = all(str(text).startswith(bos) for text in texts)
+        return dataset.to_dataloader(batch_size, pair_padding_side=side, templated=apply)
 
     def _get_or_generate_csv(self, discovery_cfg: Dict[str, Any], model) -> Tuple[Path, bool]:
         """Return (path, apply) for the cached CSV, generating it if absent."""
