@@ -64,6 +64,23 @@ class Pillar5_Baselines:
         return active / total if total > 0 else 0.0
 
     @staticmethod
+    def _selectable_nodes(graph: Graph) -> list:
+        """Nodes a circuit chooses: all but the terminals, which every circuit keeps."""
+        return [n for n in graph.nodes if n not in ("input", "logits")]
+
+    @staticmethod
+    def _get_node_level_sparsity(graph: Graph) -> float:
+        """Fraction of the selectable nodes that are in the circuit.
+
+        The node-level baseline builders apply this to the same set of nodes, so
+        a baseline has as many nodes as the circuit it is compared with.
+        """
+        names = Pillar5_Baselines._selectable_nodes(graph)
+        if not names:
+            return 0.0
+        return sum(bool(graph.nodes[n].in_graph) for n in names) / len(names)
+
+    @staticmethod
     def _get_node_summary_scores(graph: Graph) -> Dict[str, float]:
         """
         Derive per-node scores usable for magnitude ranking.
@@ -294,9 +311,7 @@ class Pillar5_Baselines:
         if Pillar5_Baselines._is_neuron_level(graph):
             circuit_sparsity = Pillar5_Baselines._get_neuron_level_sparsity(graph)
         else:
-            circuit_nodes = Pillar5_Baselines._extract_circuit_nodes(graph)
-            total_nodes = len(graph.nodes)
-            circuit_sparsity = len(circuit_nodes) / total_nodes if total_nodes > 0 else 0.0
+            circuit_sparsity = Pillar5_Baselines._get_node_level_sparsity(graph)
 
         logger.info(f"  Circuit sparsity: {circuit_sparsity:.2%}")
 
@@ -616,8 +631,9 @@ class Pillar5_Baselines:
                 if node.name != "logits":
                     node.in_graph = False
 
-            # Get all node names — SKIP logits
-            all_nodes = [n for n in baseline_graph.nodes.keys() if n != "logits"]
+            # input is in every circuit: without it nothing is connected
+            baseline_graph.nodes["input"].in_graph = True
+            all_nodes = Pillar5_Baselines._selectable_nodes(baseline_graph)
             n_keep = max(1, count_at_fraction(len(all_nodes), sparsity))
 
             # Randomly select nodes
@@ -676,10 +692,9 @@ class Pillar5_Baselines:
                 model, baseline_graph
             )
 
+            baseline_graph.nodes["input"].in_graph = True
             node_scores = []
-            for node_name in baseline_graph.nodes:
-                if node_name == "logits":
-                    continue
+            for node_name in Pillar5_Baselines._selectable_nodes(baseline_graph):
                 node_scores.append((node_name, weight_norm_scores.get(node_name, float("inf"))))
 
             node_scores.sort(key=lambda x: x[1], reverse=True)
@@ -718,6 +733,7 @@ class Pillar5_Baselines:
         for node_name, node in baseline_graph.nodes.items():
             if node_name not in ("logits", "input"):
                 node.in_graph = False
+        baseline_graph.nodes["input"].in_graph = True
 
         # Accumulate mean activation L2-norm per node across the dataloader.
         device = next(model.parameters()).device

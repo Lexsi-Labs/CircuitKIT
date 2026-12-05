@@ -148,6 +148,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Pillar 5 baselines keep the `input` node and match the circuit's size** (#57). The random baseline could draw a
+  circuit without `input`, which pruned to an empty graph, and all three node-level baselines had one node fewer than
+  the circuit. Baseline scores, `circuit_advantage` and the z-score change.
+- **Registered safety tasks keep the `templated` flag** (#58), so prompts already rendered by a chat template no longer
+  get a second BOS.
 - **`ck.faithfulness` drops the task's `data_params` and `chat_template_mode`.** It built the evaluation data from
   `num_examples` and `seed` only, so a `multilingual_refusal` circuit found in Spanish was scored on the bundled English
   pairs with the default openers (seen on Qwen3-0.6B: the cache file was the `en` one), and a base model with
