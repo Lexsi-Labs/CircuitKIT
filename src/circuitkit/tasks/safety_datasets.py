@@ -91,7 +91,7 @@ def _register(
             f"SafetyPromptAdapter on {hf_path} produced "
             f"{ds.n_paired}/{len(ds)} paired records; cannot register."
         )
-    register_task(NormalizedTaskSpec(ds, name=task_name))
+    register_task(NormalizedTaskSpec(ds, name=task_name, templated=bool(ds.meta.get("templated"))))
     logger.info(
         f"Registered safety task: {task_name} ({len(ds)} records, "
         f"pairing_mode={pairing_mode!r})"
