@@ -16,7 +16,7 @@ Three patching scores are computed:
 | **Random baseline** | A random selection of the same number of nodes |
 | **Magnitude baseline** | The same number of nodes, selected by RMS weight norm |
 
-A faithful circuit should score higher than both baselines. The gap between the circuit and random baseline is the primary indicator.
+Both baselines have as many nodes as the circuit, and both keep the `input` node, so a baseline is never an empty graph. A faithful circuit should score higher than both baselines. The gap between the circuit and random baseline is the primary indicator.
 
 ---
 

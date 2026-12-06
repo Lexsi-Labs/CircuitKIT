@@ -148,6 +148,41 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **No second BOS for pre-rendered `multilingual_refusal` pairs** (#58). With `chat_template_mode="off"`, pairs that
+  already start with the tokenizer's BOS token are tokenized without adding another.
+- **EAP scores no longer depend on the batch size** (#54). The gradient-based scorers added each batch's mean-metric
+  gradient and divided by the number of examples, so scores shrank with the batch size and a short last batch counted
+  too much. They are now per-example averages. **Scores are larger than before by about the batch size**: rankings of
+  full batches are unchanged, but a `score_threshold` you set needs rescaling. A custom metric must return the batch
+  mean; one that sums is now over-weighted. `peap` node scores grow by about the square of the batch size, because they were divided by it twice, and
+  its crossing-edge values by about the batch size (those still weight batches equally). The `exact` and
+  information-flow-routes methods are unchanged.
+- **Mean ablation uses each node's own mean** (#56). `compute_mean_activations(..., per_position=False)` ended with
+  `means.mean(0)`, which averaged over the node axis, so it returned one `[d_model]` vector instead of the documented
+  `[n_forward, d_model]`. Callers broadcast that vector, so with `intervention="mean"` every node outside the circuit
+  was replaced by the same average. Each node now gets its own mean. `intervention="mean"` results (discovery and
+  `evaluate_circuit` pruning) change; `"mean-positional"`, `"patching"` and `"zero"` are unaffected.
+- **EAP's own node names are read wherever circuit scores are used** (#51, #52). A neuron-level EAP run keeps the EAP
+  graph's names in `Circuit.scores` (`a{layer}.h{head}`, `m{layer}`), while node-level discovery writes
+  `A{layer}.{head}` / `MLP {layer}`. `CircuitWeightSteering` raised `ValueError` on the EAP names (fix by @observer04
+  in #52), and other consumers skipped them without a word: `ActivationSteering`, `get_nodes_to_prune`,
+  `get_nodes_to_prune_from_weights`, `StructuralPruner`, the hook and HF-checkpoint pruning in `circuitkit.evaluation`,
+  the quantization score converters, the MLP-layer pick of CURE/CLUE, `CircuitTuner`, CaKE and MCircKE (which fell
+  back to the middle layers), `ck.quantize` (which dropped `m{layer}`), `ComparisonDashboard` (a node-level and a
+  neuron-level circuit had no node in common), the `safety_units` written next to the scores, and `eap_to_artifact`.
+  All of them now read both styles through one parser in `circuitkit.circuit`, which matches whole names only, so
+  `A0.1.Q` or `a1.h2<q>` is never taken for a head. `CircuitWeightSteering` names each head `A{layer}.{head}` and counts a head
+  listed under both styles once, at its larger score. `eap_to_artifact` also reads the edges of an EAP `Graph`, which
+  it used to skip. `ck.faithfulness` on a neuron-level circuit now says it takes node-level circuits only, instead of
+  failing with `KeyError: 'neurons_scores'`; `circuitkit.api.evaluate_circuit` scores neuron-level circuits.
+- **Pillar 5 baselines keep the `input` node and match the circuit's size** (#57). The random baseline could draw a
+  circuit without `input`, which pruned to an empty graph, and all three node-level baselines had one node fewer than
+  the circuit. Baseline scores, `circuit_advantage` and the z-score change.
+- **Registered safety tasks keep the `templated` flag** (#58), so prompts already rendered by a chat template no longer
+  get a second BOS.
+- **`ck.faithfulness` scores the nodes the circuit actually holds** (#55). It removed the same number of
+  lowest-scored nodes instead of `circuit.nodes`, which gave a different set whenever discovery had used another scope
+  or selection rule. Faithfulness numbers change for those circuits.
 - **`ck.faithfulness` drops the task's `data_params` and `chat_template_mode`.** It built the evaluation data from
   `num_examples` and `seed` only, so a `multilingual_refusal` circuit found in Spanish was scored on the bundled English
   pairs with the default openers (seen on Qwen3-0.6B: the cache file was the `en` one), and a base model with

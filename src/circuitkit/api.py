@@ -524,14 +524,14 @@ from .backends.eap.circuit_kit_adapter import (  # noqa: E402 - import after int
 
 
 def _ib_name_to_graph_name(ib_name: str) -> Optional[str]:
-    """Convert IBCircuit score key ('A0.0', 'MLP 0') to EAP Graph node key ('a0.h0', 'm0')."""
-    attn_match = re.match(r"A(\d+)\.(\d+)$", ib_name)
-    if attn_match:
-        return f"a{attn_match.group(1)}.h{attn_match.group(2)}"
-    mlp_match = re.match(r"MLP (\d+)$", ib_name)
-    if mlp_match:
-        return f"m{mlp_match.group(1)}"
-    return None
+    """Convert a score key ('A0.0', 'MLP 0', or already 'a0.h0', 'm0') to an EAP Graph node key ('a0.h0', 'm0')."""
+    from .circuit import _parse_head_name, _parse_mlp_name
+
+    head = _parse_head_name(ib_name)
+    if head is not None:
+        return f"a{head[0]}.h{head[1]}"
+    layer = _parse_mlp_name(ib_name)
+    return None if layer is None else f"m{layer}"
 
 
 def _populate_graph_from_ib_scores(graph: Graph, ib_node_scores: dict) -> Graph:
@@ -2135,10 +2135,37 @@ def _reconstruct_circuit_graph(
                 if out_of_scope:
                     node.score = t.tensor(float("inf"))
                     graph.nodes_scores[fwd_idx] = float("inf")
-        n_topn, n_to_keep = _compute_n_topn(graph, scope, sparsity)
-        graph.apply_topn(n_topn, level="node", prune=True)
+        if not _apply_pruned_nodes(graph, pruning_cfg.get("pruned_nodes")):
+            n_topn, n_to_keep = _compute_n_topn(graph, scope, sparsity)
+            graph.apply_topn(n_topn, level="node", prune=True)
 
     return graph
+
+
+def _apply_pruned_nodes(graph: Graph, pruned_nodes) -> bool:
+    """Put exactly the nodes outside ``pruned_nodes`` in the circuit.
+
+    Returns False, leaving the graph untouched, when there is no list or it holds
+    a name that is not a head or MLP of this graph; the caller then selects by
+    sparsity. ``graph.nodes_scores`` is unchanged.
+    """
+    if pruned_nodes is None:
+        return False
+    components = {
+        name: node
+        for name, node in graph.nodes.items()
+        if isinstance(node, (AttentionNode, MLPNode))
+    }
+    pruned = {n if n in components else _ib_name_to_graph_name(n) for n in pruned_nodes}
+    if not pruned <= components.keys():
+        logger.warning("Unrecognised node names in the circuit; selecting nodes by sparsity")
+        return False
+    scores = graph.nodes_scores.clone()
+    for name, node in components.items():
+        graph.nodes_scores[graph.forward_index(node, attn_slice=False)] = float(name not in pruned)
+    graph.apply_topn(len(components) - len(pruned), level="node", prune=True)
+    graph.nodes_scores.copy_(scores)
+    return True
 
 
 @debug_function

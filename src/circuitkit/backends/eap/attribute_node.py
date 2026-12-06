@@ -13,6 +13,7 @@ from ...utils.logging import get_logger
 logger = get_logger("eap.attribute_node")
 
 from .eap_utils import (
+    batch_total,
     compute_mean_activations,
     grads_through_embeddings_only,
     tokenize_batch_pair,
@@ -490,7 +491,8 @@ def get_scores_peap(
             grad_d = grad.shape[-1]
             act_diff = activation_difference[:, :, fwd_idx, :grad_d].float()
             grad_f = grad.float()
-            per_node_pos = (act_diff * grad_f).sum(dim=-1).mean(dim=0)  # [pos]
+            # summed over the batch: the division by total_items below makes the average
+            per_node_pos = (act_diff * grad_f).sum(dim=-1).sum(dim=0)  # [pos]
             cur_pos = per_node_pos.shape[0]
             per_pos[fwd_idx, :cur_pos] += per_node_pos.to(per_pos.dtype)
 
@@ -1658,6 +1660,8 @@ def attribute_node(
         dataloader (DataLoader): Data to attribute over.
         metric (Callable[[Tensor], Tensor]): Performance metric callable.
             Signature: metric(logits, clean_logits, input_lengths, label).
+            It must return the batch mean, as the built-in task metrics do; the
+            gradient-based methods turn it into per-example averages.
         method (Literal[...]): Attribution algorithm. One of:
             'EAP'               - Edge Attribution Patching.
             'EAP-IG-inputs'     - EAP with Integrated Gradients on inputs.
@@ -1713,6 +1717,10 @@ def attribute_node(
 
     if aggregation not in allowed_aggregations:
         raise ValueError(f"aggregation must be in {allowed_aggregations}, but got {aggregation}")
+
+    # "exact" compares metric values instead of summing gradients
+    if method not in ("exact", "ifr"):
+        metric = batch_total(metric)
 
     # Scores are by default summed across the d_model dimension
     # This means that scores are a [n_src_nodes, n_dst_nodes] tensor

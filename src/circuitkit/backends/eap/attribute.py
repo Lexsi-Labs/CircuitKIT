@@ -8,6 +8,7 @@ from tqdm import tqdm
 from transformer_lens import HookedTransformer
 
 from .eap_utils import (
+    batch_total,
     compute_mean_activations,
     grads_through_embeddings_only,
     make_hooks_and_matrices,
@@ -703,6 +704,8 @@ def attribute(
         dataloader (DataLoader): Data to attribute over.
         metric (Callable[[Tensor], Tensor]): Performance metric callable.
             Signature: metric(logits, clean_logits, input_lengths, label).
+            It must return the batch mean, as the built-in task metrics do; the
+            gradient-based methods turn it into per-example averages.
         method (Literal[...]): Attribution algorithm. One of:
             'EAP'                    - Edge Attribution Patching.
             'EAP-IG-inputs'          - EAP with Integrated Gradients on inputs.
@@ -759,6 +762,10 @@ def attribute(
 
     if aggregation not in allowed_aggregations:
         raise ValueError(f"aggregation must be in {allowed_aggregations}, but got {aggregation}")
+
+    # "exact" compares metric values instead of summing gradients
+    if method not in ("exact", "information-flow-routes"):
+        metric = batch_total(metric)
 
     # Scores are by default summed across the d_model dimension
     # This means that scores are a [n_src_nodes, n_dst_nodes] tensor

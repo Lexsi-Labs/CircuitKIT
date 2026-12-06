@@ -69,6 +69,8 @@ ck.export_checkpoint(pruned, circuit, "./output/pruned_checkpoint")
 | `protect_layers` | `None` | Layer indices never to prune |
 | `inplace` | `False` | Modify model in place |
 
+**Node names:** a neuron-level EAP run keeps EAP's own names in `circuit.scores` (`a{layer}.h{head}`, `m{layer}`), and node-level discovery writes `A{layer}.{head}` and `MLP {layer}`. Pruning, steering, quantization, fine-tuning and editing read both styles.
+
 **What pruning does:** Zero-masks weight matrices of lowest-scoring components. The model retains its architecture — no layer deletion. `export_checkpoint` writes a HuggingFace-format checkpoint reloadable with `transformers.AutoModelForCausalLM.from_pretrained`.
 
 Via Pipeline:

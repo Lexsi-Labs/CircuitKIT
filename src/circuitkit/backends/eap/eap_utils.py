@@ -55,6 +55,20 @@ def grads_through_embeddings_only(fn):
     return wrapper
 
 
+def batch_total(metric):
+    """A batch-mean ``metric`` as the batch's total.
+
+    The gradient-based scorers add up the gradients of every batch and divide by
+    the number of examples. Given a mean, they would return scores smaller by the
+    batch size, and would count a short last batch more than the others (#54).
+    """
+
+    def total(logits, clean_logits, input_lengths, label):
+        return metric(logits, clean_logits, input_lengths, label) * len(input_lengths)
+
+    return total
+
+
 def collate_EAP(xs):
     """
     Collate a list of EAP dataset samples into a batch.
@@ -629,11 +643,10 @@ def compute_mean_activations(
         with model.hooks(fwd_hooks=add_to_mean_hooks):
             model(tokens, attention_mask=attention_mask)
 
-    # Added condition to prevent squeezing the position dimension when per_position=True
-    if not per_position:
-        means = means.squeeze(0)
     # per_position and example-weighting divide by the example count; token-weighting
     # divides by the total number of real tokens (mean over all positions and examples).
+    # No reduction over dim 0: it is the node axis (or the position axis when per_position),
+    # and callers index each node's own mean from it.
     denom = total if (per_position or mean_weighting == "example") else total_tokens
     means /= denom
-    return means if per_position else means.mean(0)
+    return means

@@ -1430,6 +1430,30 @@ class TestPillar5Baselines:
         # The single highest-weight-norm node must always survive.
         assert top[0] in selected, f"Highest weight-norm node {top[0]!r} should be selected"
 
+    @pytest.mark.parametrize("builder", ["random", "magnitude"])
+    def test_baselines_keep_input_and_match_the_circuit_size(self, builder):
+        """#57: a baseline keeps `input` and has as many nodes as the circuit."""
+        names = _scored_node_names(_make_real_graph())
+        model = _make_weighted_model(
+            head_mag=lambda layer, head: 1.0 + head, mlp_mag=lambda layer: 50.0 + layer
+        )
+        for k in (1, 5, 10, len(names) - 1):
+            graph = _make_real_graph()
+            for node in graph.nodes.values():
+                if node.name != "logits":
+                    node.in_graph = False
+            graph.nodes["input"].in_graph = True
+            for name in names[:k]:
+                graph.nodes[name].in_graph = True
+            sparsity = Pillar5_Baselines._get_node_level_sparsity(graph)
+            for seed in range(8):
+                if builder == "random":
+                    base = Pillar5_Baselines._build_random_circuit(graph, sparsity=sparsity, seed=seed)
+                else:
+                    base = Pillar5_Baselines._build_magnitude_circuit(model, graph, sparsity=sparsity)
+                assert base.nodes["input"].in_graph, (k, seed)
+                assert sum(bool(base.nodes[n].in_graph) for n in names) == k, (k, seed)
+
     def test_extract_circuit_nodes_from_mock_graph(self):
         """Test extraction of circuit nodes from a graph."""
 

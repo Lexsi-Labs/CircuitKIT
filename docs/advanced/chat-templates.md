@@ -27,6 +27,8 @@ The task type sets the default mode; you can override it per run.
 | Custom `GenericTaskSpec` | `"auto"` | User-defined tasks |
 | `NormalizedTaskSpec` | prompts used as given | Adapter / auto-schema datasets; pass `templated=True` if the prompts already carry the chat template |
 
+A prompt that already starts with the tokenizer's BOS token does not get a second one. The `register_*` safety helpers keep the `templated` flag of their pairs, and `multilingual_refusal` with `chat_template_mode="off"` tokenizes pairs that already start with BOS without adding another.
+
 The rationale: diagnostic tasks like IOI are designed around raw token completions, where adding a system prompt or `[INST]` wrapper would change the task semantics. Downstream-behavior tasks like MMLU are typically evaluated on chat models where the template matters.
 
 ---

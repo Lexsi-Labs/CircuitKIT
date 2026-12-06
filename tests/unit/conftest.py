@@ -153,7 +153,8 @@ def logit_diff_metric():
         last = input_lengths - 1  # index of last real token
         last_logits = logits[torch.arange(len(last)), last]  # [batch, vocab]
 
-        # Change .mean() to .sum() so gradients aren't scaled by batch size
-        return last_logits.sum()
+        # A metric returns the batch mean, as the built-in metrics do: EAP scores are per-example
+        # averages, so a batch sum would be weighted by the batch size a second time.
+        return last_logits.sum(dim=-1).mean()
 
     return metric
