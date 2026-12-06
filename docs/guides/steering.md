@@ -235,7 +235,9 @@ class ActivationSteering:
         Args:
             model: HookedTransformer model
             circuit_scores: Dict mapping node names to importance scores
-            score_threshold: Only use nodes with score >= threshold
+            score_threshold: Only use nodes with score >= threshold. EAP scores are per-example
+                averages and no longer depend on the batch size; they are about the batch
+                size larger than in earlier releases, so rescale a threshold chosen before.
         """
 
     def compute_steering_vector(self, source_examples, target_examples,

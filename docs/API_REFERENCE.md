@@ -97,7 +97,7 @@ package root. These functions take and return Python objects directly (a loaded 
 - `circuitkit.load_model(name, *, dtype="bfloat16", device=None, algorithm=None)` — load a
   TransformerLens `HookedTransformer` with the hook flags discovery needs already set.
 - `circuitkit.discover(model, task, *, algorithm="eap-ig", level="node", n_examples=..., scope=..., ...)` — run discovery, return a `Circuit`.
-- `circuitkit.faithfulness(model, circuit, ...)` — score a `Circuit` with the 6-pillar framework.
+- `circuitkit.faithfulness(model, circuit, ...)` — score a `Circuit` with the 6-pillar framework. It scores the nodes in `circuit.nodes` and takes node-level circuits only; for a neuron-level circuit use `circuitkit.api.evaluate_circuit`.
 - `circuitkit.prune(model, circuit, *, sparsity=..., scope=..., protect_layers=None, ...)` — structural pruning down to the circuit.
 - `circuitkit.quantize(model, circuit, *, protect_layers=None, ...)` — circuit-aware quantization.
 - `circuitkit.export_checkpoint(...)` — write a reloadable HuggingFace checkpoint.
