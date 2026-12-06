@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -1701,6 +1701,7 @@
 </tr>
 </tbody>
 </table>
+<p><strong>Node names:</strong> a neuron-level EAP run keeps EAP's own names in <code>circuit.scores</code> (<code>a{layer}.h{head}</code>, <code>m{layer}</code>), and node-level discovery writes <code>A{layer}.{head}</code> and <code>MLP {layer}</code>. Pruning, steering, quantization, fine-tuning and editing read both styles.</p>
 <p><strong>What pruning does:</strong> Zero-masks weight matrices of lowest-scoring components. The model retains its architecture — no layer deletion. <code>export_checkpoint</code> writes a HuggingFace-format checkpoint reloadable with <code>transformers.AutoModelForCausalLM.from_pretrained</code>.</p>
 <p>Via Pipeline:
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">pipe</span><span class="o">.</span><span class="n">prune</span><span class="p">(</span><span class="n">sparsity</span><span class="o">=</span><span class="mf">0.3</span><span class="p">,</span> <span class="n">scope</span><span class="o">=</span><span class="s2">"both"</span><span class="p">)</span>

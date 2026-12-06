@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.1">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
     
     
       
@@ -2005,6 +2005,7 @@
 </tr>
 </tbody>
 </table>
+<p>A prompt that already starts with the tokenizer's BOS token does not get a second one. The <code>register_*</code> safety helpers keep the <code>templated</code> flag of their pairs, and <code>multilingual_refusal</code> with <code>chat_template_mode="off"</code> tokenizes pairs that already start with BOS without adding another.</p>
 <p>The rationale: diagnostic tasks like IOI are designed around raw token completions, where adding a system prompt or <code>[INST]</code> wrapper would change the task semantics. Downstream-behavior tasks like MMLU are typically evaluated on chat models where the template matters.</p>
 <hr />
 <h2 id="overriding-the-mode">Overriding the Mode<a class="headerlink" href="#overriding-the-mode" title="Permanent link">&para;</a></h2>
