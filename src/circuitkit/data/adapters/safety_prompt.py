@@ -132,8 +132,10 @@ class SafetyPromptAdapter(DataAdapter):
             return False
         if "split" in cols and "answer" in cols:
             return False  # forget/retain
-        if "answer" in cols and "context" in cols:
-            return False  # generic QA
+        if "answer" in cols or "label" in cols:
+            return False  # generic QA / classification
+        if any(k in cols for k in ("corrupted_question", "corrupted_prompt", "corrupt_prompt")):
+            return False  # QA table with explicit corrupt columns
         return True
 
     # ------------------------------------------------------------------ #

@@ -69,14 +69,14 @@ _DETECTION_ORDER: Tuple[DatasetShape, ...] = (
     DatasetShape.MCQ,
     DatasetShape.MATH,
     DatasetShape.CODE,
+    # REFUSAL shape: AdvBench / HarmBench / Sorry-Bench / JailbreakBench
+    # detected by SafetyPromptAdapter.fits(). Tried before generic QA because
+    # AdvBench's {prompt, target} columns are also a valid QA mapping; generic
+    # QA tables are excluded by SafetyPromptAdapter.fits() instead.
+    DatasetShape.REFUSAL,
     # Plain {question, answer} tables: after every more specific shape, since
     # GSM8K (MATH) and Alpaca-style sets also carry question/answer-like columns.
     DatasetShape.QA,
-    # REFUSAL shape: AdvBench / HarmBench / Sorry-Bench / JailbreakBench
-    # detected by SafetyPromptAdapter.fits(). Tried last because it
-    # matches a single-column-prompt fallback that other adapters might
-    # also accept; this priority gives more specific shapes first crack.
-    DatasetShape.REFUSAL,
 )
 
 
