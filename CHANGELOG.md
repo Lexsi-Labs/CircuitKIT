@@ -148,6 +148,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **A transformer-lens 4 install now fails once, with the fix.** CircuitKIT supports transformer-lens `3.8.*`, but
+  with 4.x installed `import circuitkit` only warned and most of the package then failed on first use with unrelated
+  errors (`'HookedTransformer' was removed`, `ModuleNotFoundError: transformer_lens.loading_from_pretrained`).
+  `import circuitkit` now raises one `ImportError` naming the installed version, the supported range and
+  `pip install "transformer-lens==3.8.0"`. Pre-release versions such as `4.0.0rc1` are refused too; 3.8.x and a missing
+  transformer-lens are unchanged. Dependabot no longer proposes transformer-lens major bumps. Support for
+  transformer-lens 4 itself is a separate change.
 - **No second BOS for pre-rendered `multilingual_refusal` pairs** (#58). With `chat_template_mode="off"`, pairs that
   already start with the tokenizer's BOS token are tokenized without adding another.
 - **EAP scores no longer depend on the batch size** (#54). The gradient-based scorers added each batch's mean-metric
