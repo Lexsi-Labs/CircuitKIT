@@ -61,7 +61,8 @@ models and are rejected with an error: TransformerLens has no vision tower.
 
 ### Single environment
 
-CircuitKIT runs on transformer-lens 3.8.0 and transformers 5. Import
+CircuitKIT runs on transformer-lens 3.8.x (pinned to 3.8.0) and transformers 5;
+`import circuitkit` raises an `ImportError` under transformer-lens 4. Import
 `circuitkit` before `transformer_lens`, and a plain `pip install circuitkit` is
 enough.
 

@@ -13,6 +13,10 @@ updates:
     ignore:
       - dependency-name: "torch"
       - dependency-name: "torchvision"
+      # transformer-lens is pinned to 3.8.x; 4.x removed HookedTransformer, so a major bump alone
+      # breaks the install. Move to 4 by hand, together with the code change it needs.
+      - dependency-name: "transformer-lens"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: "/"
     schedule:

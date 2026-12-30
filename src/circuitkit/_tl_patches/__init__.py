@@ -23,7 +23,12 @@ import warnings
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
+from packaging.version import InvalidVersion, Version
+
 TL_VERSION = "3.8.0"
+#: transformer-lens 4 removed ``HookedTransformer`` and ``loading_from_pretrained``, which
+#: CircuitKIT loads models through.
+TL_UNSUPPORTED_MAJOR = 4
 PATCH_DIR = Path(__file__).resolve().parent
 # Written by the old scripts/apply_tl_patches.py into a patched site-packages copy.
 LEGACY_MARKER = "_circuitkit_patches.txt"
@@ -135,6 +140,26 @@ class TransformerLensPatchFinder(importlib.abc.MetaPathFinder):
         )
 
 
+def check_supported(version: str) -> None:
+    """Raise one clear ``ImportError`` if ``version`` is transformer-lens 4 or later.
+
+    Without it ``import circuitkit`` succeeds under transformer-lens 4 and the first model,
+    circuit or evaluation call fails later with an unrelated error. Pre-releases count
+    (``4.0.0rc1`` is refused); a version string that does not parse is left alone.
+    """
+    try:
+        major = Version(version).major
+    except InvalidVersion:
+        return
+    if major >= TL_UNSUPPORTED_MAJOR:
+        raise ImportError(
+            f"transformer-lens {version} is installed, but CircuitKIT supports "
+            f"transformer-lens==3.8.* only: transformer-lens {TL_UNSUPPORTED_MAJOR} removed "
+            f"HookedTransformer, which CircuitKIT loads models through. "
+            f'Install the supported version with: pip install "transformer-lens=={TL_VERSION}"'
+        )
+
+
 def install() -> Optional[TransformerLensPatchFinder]:
     """Put the patch hook on ``sys.meta_path`` (idempotent). Returns it, or ``None`` if skipped."""
     for finder in sys.meta_path:
@@ -144,6 +169,7 @@ def install() -> Optional[TransformerLensPatchFinder]:
         version = importlib.metadata.version("transformer-lens")
     except importlib.metadata.PackageNotFoundError:
         return None
+    check_supported(version)
     spec = importlib.util.find_spec("transformer_lens")
     if spec is None or (Path(spec.origin).parent / LEGACY_MARKER).exists():
         return None  # not importable, or patched on disk by the old script

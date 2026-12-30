@@ -83,6 +83,7 @@ dependencies = [
     # at import time under numpy>=2.
     "spacy>=3.8",
     "psutil",  # CLI debug + memory pre-flight checks
+    "packaging",  # transformer-lens version check in circuitkit/_tl_patches
     "transformer-lens==3.8.0",
     # Structural pruning
     "torch-pruning>=1.0",
