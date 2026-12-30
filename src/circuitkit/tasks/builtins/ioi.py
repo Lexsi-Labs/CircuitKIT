@@ -177,8 +177,8 @@ class IOITaskSpec:
 
         Raises:
             ValueError: if fewer than two names are single tokens (IOI cannot
-                form a contrast at all). Partial splitting only warns, since the
-                dataset still yields usable single-token rows.
+                form a contrast at all). Partial splitting only warns: the
+                dataset leaves the split names out and samples the rest.
         """
         from ...data.task_data.tasks.ioi.ioi_dataset import NAMES
 
@@ -196,11 +196,10 @@ class IOITaskSpec:
         n_multi = len(NAMES) - len(single)
         if n_multi:
             logger.warning(
-                f"IOI: {n_multi} of {len(NAMES)} names are multi-token under "
-                f"tokenizer {tokenizer_name!r}; prompts that sample them score the "
-                f"answer's subword and add noise to attribution ({len(single)} "
-                f"single-token names remain). Consider a task whose answers are "
-                f"single tokens under this tokenizer."
+                f"IOI: {n_multi} of {len(NAMES)} names split under "
+                f"tokenizer {tokenizer_name!r}; they are left out of the prompts and "
+                f"the other {len(single)} names are used. Consider a task whose "
+                f"answers are a single piece under this tokenizer."
             )
 
     def _build_eap_dataloader(

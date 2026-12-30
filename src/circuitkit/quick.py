@@ -453,6 +453,7 @@ def build_discovery_config(
         data_params["seed"] = kw["seed"]
 
     discovery: Dict[str, Any] = {
+        "model_name": model_name,  # tasks that load a tokenizer (wmdp, mmlu) require it here
         "algorithm": algorithm,
         "task": task,
         "level": level,

@@ -190,6 +190,18 @@ class TestBuildDiscoveryConfigValidation:
         assert cfg["discovery"]["algorithm"] == "eap-ig"
         assert cfg["pruning"]["target_sparsity"] == pytest.approx(0.3)
 
+    @pytest.mark.parametrize("task", ["wmdp", "mmlu"])
+    def test_tasks_that_load_a_tokenizer_accept_the_built_config(self, task):
+        """wmdp and mmlu require discovery.model_name; ck.discover must supply it."""
+        from circuitkit.quick import build_discovery_config
+        from circuitkit.tasks.builtins.mmlu import MMLUTaskSpec
+        from circuitkit.tasks.builtins.wmdp import WMDPTaskSpec
+
+        cfg = build_discovery_config(self._mock_model("gpt2"), task)
+        spec = {"wmdp": WMDPTaskSpec, "mmlu": MMLUTaskSpec}[task]()
+        spec.validate_discovery_config(cfg["discovery"])
+        assert cfg["discovery"]["model_name"] == cfg["model"]["name"] == "gpt2"
+
 
 # ---------------------------------------------------------------------------
 # prune() error paths

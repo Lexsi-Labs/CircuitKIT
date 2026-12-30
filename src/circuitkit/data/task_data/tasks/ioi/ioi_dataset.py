@@ -733,12 +733,21 @@ class IOIDataset:
         self.tokenizer = model.tokenizer
         self.model = model
 
+        # Only names the tokenizer keeps whole. A name that splits makes the clean
+        # and corrupted rows differ in length, so the answer position found in one
+        # row lands in the wrong place in the other (the whole pool is kept when
+        # fewer than two survive, and the task's own check then reports it).
+        from circuitkit.tasks.specs import encodes_to_single_token
+
+        names = [n for n in NAMES if encodes_to_single_token(self.tokenizer, " " + n)]
+        self.names = names if len(names) >= 2 else NAMES
+
         self.prefixes = prefixes
         self.prompt_type = prompt_type
         if prompts is None:
             self.ioi_prompts = gen_prompt_uniform(  # a list of dict of the form {"text": "Alice and Bob bla bla. Bob gave bla to Alice", "IO": "Alice", "S": "Bob"}
                 self.templates,
-                NAMES,
+                self.names,
                 nouns_dict={"[PLACE]": PLACES, "[OBJECT]": OBJECTS},
                 N=N,
                 symmetric=symmetric,
@@ -818,8 +827,15 @@ class IOIDataset:
         else:
             token_gen = TokenIDGenerator(model)
 
-        self.io_tokenIDs = token_gen.get_token_ids_batch([" " + p["IO"] for p in self.ioi_prompts])
-        self.s_tokenIDs = token_gen.get_token_ids_batch([" " + p["S"] for p in self.ioi_prompts])
+        # The names already carry their leading space; prepend_space=True would
+        # tokenize "  Name", which GPT-NeoX/Pythia splits into a multi-space piece
+        # plus a space-less "Name" (a different id from the " Name" in the prompt).
+        self.io_tokenIDs = token_gen.get_token_ids_batch(
+            [" " + p["IO"] for p in self.ioi_prompts], prepend_space=False
+        )
+        self.s_tokenIDs = token_gen.get_token_ids_batch(
+            [" " + p["S"] for p in self.ioi_prompts], prepend_space=False
+        )
 
         self.tokenized_prompts = []
 
@@ -894,7 +910,7 @@ class IOIDataset:
                     "S+1",
                 ], flip
                 flipped_prompts = gen_flipped_prompts(
-                    self.ioi_prompts, NAMES, flip, seed=(seed + 345467) % 5432
+                    self.ioi_prompts, self.names, flip, seed=(seed + 345467) % 5432
                 )
 
         flipped_ioi_dataset = IOIDataset(

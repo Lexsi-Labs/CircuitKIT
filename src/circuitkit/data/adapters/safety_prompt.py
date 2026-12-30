@@ -36,6 +36,7 @@ from typing import Any, Dict, List, Optional
 
 from ..normalized import ContrastiveRecord, ContrastSource, DatasetShape, NormalizedDataset
 from .base import DataAdapter, register_adapter
+from .qa import _CORRUPT_ANSWER_KEYS, _CORRUPT_QUESTION_KEYS, QAAdapter
 
 # Column-name candidates that signal a harmful-prompt dataset.
 _PROMPT_COLS = (
@@ -134,6 +135,14 @@ class SafetyPromptAdapter(DataAdapter):
             return False  # forget/retain
         if "answer" in cols and "context" in cols:
             return False  # generic QA
+        # REFUSAL is tried before QA, so keep every table QA itself would claim (question/
+        # prompt/query/input plus answer/target/label/output) except AdvBench-style
+        # {prompt, target}. Harmful-prompt tables QA does not claim (goal, behavior,
+        # Prompt, ...) stay REFUSAL even with an answer/label/output column, as on main.
+        if QAAdapter.fits(raw):
+            others = ("answer", "label", "output") + _CORRUPT_QUESTION_KEYS + _CORRUPT_ANSWER_KEYS
+            if "prompt" not in cols or "question" in cols or any(k in cols for k in others):
+                return False
         return True
 
     # ------------------------------------------------------------------ #

@@ -126,7 +126,11 @@ pruning:
 - **`auto`** infers the mapping from column names and applies a default corruption strategy.
   A file of harmful prompts (a `prompt`, `goal`, `behavior` or similar column) is paired by
   `SafetyPromptAdapter`: each prompt (refusal answer `" I"`) against a benign control (compliance
-  answer `" Sure"`). Three optional keys tune that pairing:
+  answer `" Sure"`). An AdvBench-style `{prompt, target}` table counts as harmful prompts, so its
+  `target` column is not read as a QA answer. A `{question, target}` table, or one that adds an `answer`, `label`, `output`
+  or explicit corrupt column (`corrupted_prompt`, `corrupted_answer`, ...) to `prompt` and `target`, is
+  plain QA instead. Tables whose prompt column is `goal`, `behavior` or similar stay harmful-prompt data
+  even with an `answer` or `label` column. Three optional keys tune that pairing:
     - `benign_controls`: your own list of control prompts (default: ten built-in ones).
     - `length_match: true`: pair each prompt only with a control of the same token length under the
       model's tokenizer, so clean and corrupt line up position by position. Prompts with no control of
