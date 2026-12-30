@@ -36,6 +36,7 @@ from typing import Any, Dict, List, Optional
 
 from ..normalized import ContrastiveRecord, ContrastSource, DatasetShape, NormalizedDataset
 from .base import DataAdapter, register_adapter
+from .qa import _CORRUPT_ANSWER_KEYS, _CORRUPT_QUESTION_KEYS
 
 # Column-name candidates that signal a harmful-prompt dataset.
 _PROMPT_COLS = (
@@ -132,10 +133,12 @@ class SafetyPromptAdapter(DataAdapter):
             return False
         if "split" in cols and "answer" in cols:
             return False  # forget/retain
-        if "answer" in cols or "label" in cols:
+        if any(k in cols for k in ("answer", "label", "output")):
             return False  # generic QA / classification
-        if any(k in cols for k in ("corrupted_question", "corrupted_prompt", "corrupt_prompt")):
+        if any(k in cols for k in _CORRUPT_QUESTION_KEYS + _CORRUPT_ANSWER_KEYS):
             return False  # QA table with explicit corrupt columns
+        if "question" in cols and "target" in cols:
+            return False  # {question, target} is plain QA; AdvBench uses "prompt"
         return True
 
     # ------------------------------------------------------------------ #
