@@ -208,6 +208,15 @@ python --version
 pip install -e . --no-cache-dir
 ```
 
+### Issue: `ImportError: transformer-lens 4.x is installed, but CircuitKIT supports transformer-lens==3.8.* only`
+
+**Solution**: transformer-lens 4 removed `HookedTransformer`, which CircuitKIT loads models through. Install the
+supported version:
+
+```bash
+pip install "transformer-lens==3.8.0"
+```
+
 ### Issue: `CUDA out of memory` during installation
 
 **Solution**: Use CPU-only install temporarily, then add GPU:
