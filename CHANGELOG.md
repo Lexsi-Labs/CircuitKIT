@@ -148,6 +148,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **AdvBench-style `{prompt, target}` tables auto-detect as refusal data** (#66, #67). They were read as plain QA,
+  so `target` became the answer and the default `entity_swap` corrupted the prompt. `SafetyPromptAdapter` is now tried
+  before QA, and it leaves tables with an `answer`, `label` or `output` column, a `question` and `target` pair, or
+  explicit corrupt columns to QA. Thanks to @DawnofGenX for the original fix.
+- **`ck.discover(model, "wmdp")` and `"mmlu"` no longer fail on a missing `model_name`**. `build_discovery_config` put
+  the model name only in the `model` block; both tasks read it from the `discovery` block to load the tokenizer, and
+  it is now set there too.
+- **IOI answer ids and name pool on GPT-NeoX/Pythia tokenizers**. The answer ids were taken from `"  Name"` (two
+  spaces), which GPT-2 merges into the id of `" Name"` but Pythia splits into a multi-space piece and a space-less
+  name. The answer position was then not found and the data fell back to the last column. A name the tokenizer splits
+  also gave clean and corrupted rows of different lengths ("end_idx 17 is outside a row of 16" on
+  pythia-160m). The ids now come from `" Name"` and the dataset samples only names that encode to a single piece. GPT-2
+  data is unchanged.
 - **No second BOS for pre-rendered `multilingual_refusal` pairs** (#58). With `chat_template_mode="off"`, pairs that
   already start with the tokenizer's BOS token are tokenized without adding another.
 - **EAP scores no longer depend on the batch size** (#54). The gradient-based scorers added each batch's mean-metric
