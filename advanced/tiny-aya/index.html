@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../assets/circuitkit.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2017,8 +2017,7 @@ source, not assumption:</p>
 <li><strong>Parallel block</strong>: Cohere2's single <code>input_layernorm</code> feeds both branches,
   so it is duplicated into TL's <code>ln1</code> <strong>and</strong> <code>ln2</code> (tied) — the trick TL
   already uses for GPT-J.</li>
-<li><strong>Tied embeddings</strong>: HF's own <code>tie_weights()</code> already made <code>lm_head.weight ==
-  embed_tokens.weight</code>, so <code>W_E</code> / <code>W_U</code> are read from their own tensors.</li>
+<li><strong>Tied embeddings</strong>: HF's own <code>tie_weights()</code> already made <code>lm_head.weight == embed_tokens.weight</code>, so <code>W_E</code> / <code>W_U</code> are read from their own tensors.</li>
 <li><strong><code>logit_scale</code></strong>: HF applies <code>logits = lm_head(hidden) * logit_scale</code>; since
   <code>lm_head</code> has no bias this is a pure linear fold into <code>W_U</code> (a no-op at
   <code>logit_scale=1.0</code>).</li>

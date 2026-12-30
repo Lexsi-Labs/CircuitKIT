@@ -23,7 +23,7 @@
       
       
       <link rel="icon" href="../../assets/favicon.ico">
-      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.2">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
     
     
       
@@ -57,7 +57,7 @@
     
       <link rel="stylesheet" href="../../assets/circuitkit.css">
     
-    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
     
       
 
@@ -2233,8 +2233,7 @@ at import time from <code>circuitkit/backends/__init__.py</code>:</p>
   <code>weight_converter</code>, <code>should_skip_rotary</code>) registered per HF architecture,
   resolved by model name or by architecture at call time. <code>apply_rotary</code> is
   patched <strong>once</strong> per <code>AbstractAttention</code> subclass and dispatches to
-  whichever port's NoPE policy applies — a policy takes <code>(cfg, layer_id,
-  layer_attn_type)</code> so it can key off either the layer index (SmolLM3's
+  whichever port's NoPE policy applies — a policy takes <code>(cfg, layer_id, layer_attn_type)</code> so it can key off either the layer index (SmolLM3's
   per-layer mask) or TL's <code>local</code>/<code>global</code> attn-type string (cohere2's
   sliding-window split).</li>
 <li><strong><code>_tl_compat/cohere.py</code></strong> — Tiny Aya, Command R7B (<code>cohere2</code>), <strong>and</strong>
