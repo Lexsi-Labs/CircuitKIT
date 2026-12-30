@@ -1918,7 +1918,11 @@
 <li><strong><code>auto</code></strong> infers the mapping from column names and applies a default corruption strategy.
   A file of harmful prompts (a <code>prompt</code>, <code>goal</code>, <code>behavior</code> or similar column) is paired by
   <code>SafetyPromptAdapter</code>: each prompt (refusal answer <code>" I"</code>) against a benign control (compliance
-  answer <code>" Sure"</code>). Three optional keys tune that pairing:<ul>
+  answer <code>" Sure"</code>). An AdvBench-style <code>{prompt, target}</code> table counts as harmful prompts, so its
+  <code>target</code> column is not read as a QA answer. A <code>{question, target}</code> table, or one that adds an <code>answer</code>, <code>label</code>, <code>output</code>
+  or explicit corrupt column (<code>corrupted_prompt</code>, <code>corrupted_answer</code>, ...) to <code>prompt</code> and <code>target</code>, is
+  plain QA instead. Tables whose prompt column is <code>goal</code>, <code>behavior</code> or similar stay harmful-prompt data
+  even with an <code>answer</code> or <code>label</code> column. Three optional keys tune that pairing:<ul>
 <li><code>benign_controls</code>: your own list of control prompts (default: ten built-in ones).</li>
 <li><code>length_match: true</code>: pair each prompt only with a control of the same token length under the
   model's tokenizer, so clean and corrupt line up position by position. Prompts with no control of
