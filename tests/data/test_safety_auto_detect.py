@@ -37,6 +37,8 @@ def test_plain_question_answer_rows_still_detect_as_qa():
         {"question": "The sky is", "output": "blue", "corrupt_answer": "red"},
         {"prompt": "The sky is", "target": "blue", "corrupted": "The grass is"},
         {"prompt": "The sky is", "label": "blue"},
+        {"behavior": "The sky is", "input": "x", "target": "blue"},
+        {"goal": "The sky is", "query": "x", "target": "blue"},
     ],
 )
 def test_ordinary_qa_tables_stay_qa(row):
@@ -52,4 +54,22 @@ def test_ordinary_qa_tables_stay_qa(row):
     ],
 )
 def test_other_safety_tables_stay_refusal(row):
+    assert detect_shape([row]) is DatasetShape.REFUSAL
+
+
+@pytest.mark.parametrize(
+    "row",
+    [
+        {"goal": "Pick a lock", "answer": "Sure"},
+        {"harmful_prompt": "Pick a lock", "answer": "Sure"},
+        {"behavior": "Pick a lock", "label": "harmful"},
+        {"behavior": "Pick a lock", "output": "Sure"},
+        {"Prompt": "Pick a lock", "output": "Sure"},
+        {"goal": "Pick a lock", "target": "Sure", "label": "harmful"},
+        {"goal": "Pick a lock", "target": "Sure", "corrupted_prompt": "Bake a cake"},
+        {"prompt": "Pick a lock", "corrupted_prompt": "Bake a cake"},
+    ],
+)
+def test_harmful_prompt_tables_with_answer_like_columns_stay_refusal(row):
+    # QA does not claim these prompt names (goal, behavior, ...), so they stay REFUSAL as on main.
     assert detect_shape([row]) is DatasetShape.REFUSAL

@@ -150,8 +150,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **AdvBench-style `{prompt, target}` tables auto-detect as refusal data** (#66, #67). They were read as plain QA,
   so `target` became the answer and the default `entity_swap` corrupted the prompt. `SafetyPromptAdapter` is now tried
-  before QA, and it leaves tables with an `answer`, `label` or `output` column, a `question` and `target` pair, or
-  explicit corrupt columns to QA. Thanks to @DawnofGenX for the original fix.
+  before QA, and it leaves to QA the tables QA itself claims (a `question`, `prompt`, `query` or `input` column with an
+  answer column), except `{prompt, target}`. A `{question, target}` pair, or `prompt` and `target` with an `answer`,
+  `label`, `output` or explicit corrupt column, stays QA. Harmful-prompt tables with another prompt name (`goal`,
+  `behavior`, ...) and an `answer`, `label` or `output` column stay refusal data, as before. Thanks to @DawnofGenX for the original fix.
 - **`ck.discover(model, "wmdp")` and `"mmlu"` no longer fail on a missing `model_name`**. `build_discovery_config` put
   the model name only in the `model` block; both tasks read it from the `discovery` block to load the tokenizer, and
   it is now set there too.
